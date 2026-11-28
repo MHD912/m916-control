@@ -139,10 +139,15 @@ struct M916Dashboard: View {
             }
             if let battery = state.batteryPercent {
                 let level = min(100, max(0, battery))
-                ProgressView(value: Double(level), total: 100)
-                    .tint(state.batteryCharging ? .green : accent)
-                    .accessibilityLabel(language.text("Mouse battery"))
-                    .accessibilityValue(language.text("%lld percent", level))
+                HStack(spacing: 8) {
+                    ProgressView(value: Double(level), total: 100)
+                        .tint(state.batteryCharging ? .green : accent)
+                        .accessibilityLabel(language.text("Mouse battery"))
+                        .accessibilityValue(language.text("%lld percent", level))
+                    Text((Double(level) / 100).formatted(.percent.precision(.fractionLength(0)).locale(language.locale)))
+                        .font(.caption.monospacedDigit())
+                        .accessibilityHidden(true)
+                }
                 Text(language.text(state.batteryCharging ? "Charging" : "Battery"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -168,7 +173,7 @@ struct M916Dashboard: View {
                 }
                 .labelsHidden()
                 .fixedSize()
-                .disabled(state.busy || state.dirty)
+                .disabled(!state.loaded || state.busy || state.dirty)
             }
             Menu {
                 Button(language.text("Import Profile…")) { perform(.importProfile) }

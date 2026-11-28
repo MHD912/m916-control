@@ -23,7 +23,7 @@ The script builds a universal app and signs it locally. For a native-architectur
 
 1. Connect the mouse by USB or plug in its receiver and wake the mouse.
 2. If the app requests Input Monitoring, allow **M916 Control** in **System Settings → Privacy & Security → Input Monitoring**, then quit and reopen the app. A locally rebuilt app can need a new grant.
-3. Edit settings and click **Apply to Mouse**. Use the menu-bar icon to reopen the controls or quit. The app’s Settings window includes the menu-bar icon and login options.
+3. Edit settings and click **Apply to Mouse**. The app’s Settings window includes the **Open at login** option.
 
 ## Features and compatibility
 

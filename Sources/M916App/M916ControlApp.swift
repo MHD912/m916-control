@@ -9,10 +9,9 @@ struct M916ControlApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: M916ApplicationDelegate
     @State private var controller = MouseController()
     @AppStorage("interfaceLanguage") private var language = M916Language.english
-    @AppStorage("showStatusMenu") private var showStatusMenu = true
 
     var body: some Scene {
-        Window("M916 Control", id: M916StatusMenu.windowID) {
+        Window("M916 Control", id: "device") {
             @Bindable var controller = controller
             M916Dashboard(state: $controller.state, perform: controller.perform)
                 .environment(\.m916Language, language)
@@ -46,32 +45,14 @@ struct M916ControlApp: App {
         }
         .defaultSize(width: 980, height: 740)
 
-        MenuBarExtra("M916 Control", systemImage: "computermouse", isInserted: $showStatusMenu) {
-            M916StatusMenu(language: language)
-        }
-
         Settings {
-            M916Preferences(language: $language, showStatusMenu: $showStatusMenu)
+            M916Preferences(language: $language)
                 .environment(\.m916Language, language)
         }
     }
 
     private func isControlWindow(_ event: Notification) -> Bool {
         (event.object as? NSWindow)?.title == "M916 Control"
-    }
-}
-
-private struct M916StatusMenu: View {
-    static let windowID = "device"
-    @Environment(\.openWindow) private var openWindow
-    let language: M916Language
-
-    var body: some View {
-        Button(language.text("Open M916 Control")) {
-            NSApp.activate()
-            openWindow(id: Self.windowID)
-        }
-        Button(language.text("Quit M916 Control")) { NSApp.terminate(nil) }
     }
 }
 
@@ -93,7 +74,7 @@ final class M916ApplicationDelegate: NSObject, NSApplicationDelegate {
 final class MouseController {
     var state = DashboardState()
 
-    private let mouse = M916Mouse()
+    private let mouse: M916Mouse
     private var devices: [HIDDeviceInfo] = []
     private var current: HIDDeviceInfo?
     private var image: M916Profile?
@@ -110,8 +91,10 @@ final class MouseController {
     private var reportedDriverActive = false
     private var quitting = false
     private var pairingTask: Task<Void, Never>?
+    @ObservationIgnored private var backgroundTask: Task<Void, Never>?
 
-    init() {
+    init(mouse: M916Mouse = M916Mouse()) {
+        self.mouse = mouse
         do {
             let url = try appDirectory().appending(path: "Macro Library.json")
             if FileManager.default.fileExists(atPath: url.path) {
@@ -249,29 +232,30 @@ final class MouseController {
     }
 
     func monitor() async {
-        if windowVisible, !state.busy, !quitting {
-            state.busy = true
-            do { try await scan(retry: !state.dirty && !awaitingMouse) }
-            catch { showError(error) }
-            state.busy = false
+        var initial = true
+        while !Task.isCancelled, !quitting {
+            await refreshDevices(initial: initial)
             await updateDriverActivity()
-        }
-        while !Task.isCancelled {
+            initial = false
             do { try await Task.sleep(for: .seconds(5)) } catch { break }
-            await updateDriverActivity()
-            guard windowVisible, !quitting else { continue }
-            guard !state.busy else { continue }
-            state.busy = true
+        }
+    }
+
+    private func refreshDevices(initial: Bool) async {
+        guard windowVisible, !quitting else { return }
+        await runInBackground {
             do {
-                try await scan(retry: false)
-                if let current, state.loaded || awaitingMouse {
-                    try await refreshLink(current)
+                let retry = initial && !self.state.loaded && !self.state.dirty && !self.awaitingMouse
+                try await self.scan(retry: retry, inBackground: true)
+                if !initial, !self.state.busy, let current = self.current, self.state.loaded || self.awaitingMouse {
+                    try await self.refreshLink(current)
                 }
             } catch {
-                if state.loaded || (error as? M916Error) == .unsupportedMouse { showError(error) }
+                if !self.state.busy, initial || self.state.loaded || (error as? M916Error) == .unsupportedMouse
+                    || (error as? HIDTransportError) == .accessDenied {
+                    self.showError(error)
+                }
             }
-            state.busy = false
-            await updateDriverActivity()
         }
     }
 
@@ -293,16 +277,28 @@ final class MouseController {
     }
 
     private func updateDriverActivity() async {
+        await backgroundTask?.value
         let active = windowVisible && !quitting
-        guard !state.busy, current != nil, reportedDriverActive != active else { return }
-        state.busy = true
-        defer { state.busy = false }
-        do {
-            try await mouse.setDriverActive(active)
-            reportedDriverActive = active
-        } catch {
-            // A disconnected receiver will be rediscovered when the window returns.
+        guard current != nil, reportedDriverActive != active else { return }
+        await runInBackground {
+            do {
+                try await self.mouse.setDriverActive(active)
+                self.reportedDriverActive = active
+            } catch {
+                // A disconnected receiver will be rediscovered when the window returns.
+            }
         }
+    }
+
+    // Serialize background HID work without disabling the settings UI.
+    private func runInBackground(_ operation: @escaping @MainActor () async -> Void) async {
+        guard !state.busy, backgroundTask == nil else { return }
+        let task = Task {
+            defer { self.backgroundTask = nil }
+            await operation()
+        }
+        backgroundTask = task
+        await task.value
     }
 
     func checkInputMonitoringOnActivation() {
@@ -313,6 +309,7 @@ final class MouseController {
 
     private func refreshLink(_ device: HIDDeviceInfo) async throws {
         let live = try await mouse.liveState()
+        guard !state.busy else { return }
         if live.online == nil {
             missedLinkReads += 1
         } else {
@@ -335,16 +332,18 @@ final class MouseController {
             }
         }
         if let report = live.battery {
-            state.batteryPercent = report.percentage
-            state.batteryCharging = report.charging
+            if state.batteryPercent != report.percentage { state.batteryPercent = report.percentage }
+            if state.batteryCharging != report.charging { state.batteryCharging = report.charging }
         }
         if let records = live.performanceRecords, !state.dirty {
             updatePerformance(records)
         }
         if state.loaded, !state.dirty, Date().timeIntervalSince(firmwareDetailsDate) > 30 {
             let status = try await mouse.status()
+            guard !state.busy, !state.dirty else { return }
             if let active = status.currentProfile, confirmedProfile != active {
                 let updated = try await mouse.readProfile()
+                guard !state.busy, !state.dirty else { return }
                 applyStatus(status)
                 show(updated)
             }
@@ -366,9 +365,11 @@ final class MouseController {
     private func run(_ message: String, operation: @escaping @MainActor () async throws -> Void) -> Task<Void, Never>? {
         guard !state.busy else { return nil }
         state.busy = true
-        state.error = nil
-        state.deviceStatus = message
+        let pending = backgroundTask
         return Task {
+            await pending?.value
+            state.error = nil
+            state.deviceStatus = message
             do { try await operation() }
             catch { showError(error) }
             state.busy = false
@@ -376,12 +377,15 @@ final class MouseController {
         }
     }
 
-    private func scan(retry: Bool) async throws {
+    private func scan(retry: Bool, inBackground: Bool = false) async throws {
         let found = await mouse.devices()
-        devices = found
-        state.devices = found.map {
-            DashboardDevice(id: String($0.id), name: "M916 Pro 4K",
-                            connection: $0.isWired ? "USB cable" : ($0.is4KReceiver ? "4K receiver" : "2.4 GHz receiver"))
+        guard !inBackground || !state.busy else { return }
+        if devices != found {
+            devices = found
+            state.devices = found.map {
+                DashboardDevice(id: String($0.id), name: "M916 Pro 4K",
+                                connection: $0.isWired ? "USB cable" : ($0.is4KReceiver ? "4K receiver" : "2.4 GHz receiver"))
+            }
         }
         if let current, !found.contains(current) {
             self.current = nil
@@ -397,7 +401,9 @@ final class MouseController {
             state.receiverFirmware = nil
         }
         guard !found.isEmpty else {
-            state.deviceStatus = "Connect the mouse by USB or plug in its wireless receiver."
+            if state.deviceStatus != "Connect the mouse by USB or plug in its wireless receiver." {
+                state.deviceStatus = "Connect the mouse by USB or plug in its wireless receiver."
+            }
             return
         }
         if let device = current ?? found.first, retry || current == nil {

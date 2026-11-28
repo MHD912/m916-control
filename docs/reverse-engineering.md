@@ -41,7 +41,7 @@ A Windows `.bin` profile has a 64-byte header identifying `Compx Inc` and `3395`
 
 Repeat values `253`, `254`, and `255` mean until the same button is pressed again, until release, and until any key is pressed, respectively. Fixed repeats run from 1 through 250. A delay is stored on the preceding action. Each inserted mouse click consists of a press and release. The installed English and Chinese resources expose keyboard actions, clicks and delay insertion. Existing X/Y records and files with the `Compx Inc Move-XY` signature can still be read and exported.
 
-The Windows tray opens or hides the controls and saves the library before exit. On macOS the menu-bar icon exposes the equivalent open and quit actions. The Windows surface calibration screen uses a timed interaction. The reachable installed UI did not invoke the native device-calibration wrapper.
+The Windows tray opens or hides the controls and saves the library before exit. The Windows surface calibration screen uses a timed interaction. The reachable installed UI did not invoke the native device-calibration wrapper.
 
 ## Verification
 

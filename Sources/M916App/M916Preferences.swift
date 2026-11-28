@@ -4,7 +4,6 @@ import SwiftUI
 
 struct M916Preferences: View {
     @Binding var language: M916Language
-    @Binding var showStatusMenu: Bool
     @State private var loginItemStatus = SMAppService.mainApp.status
     @State private var loginError: String?
 
@@ -16,7 +15,6 @@ struct M916Preferences: View {
                 }
             }
 
-            Toggle(language.text("Show icon in menu bar"), isOn: $showStatusMenu)
             Toggle(language.text("Open at login"), isOn: Binding(
                 get: { loginItemStatus == .enabled || loginItemStatus == .requiresApproval },
                 set: setOpenAtLogin
