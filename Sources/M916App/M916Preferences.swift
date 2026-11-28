@@ -17,7 +17,7 @@ struct M916Preferences: View {
 
             Toggle(language.text("Open at login"), isOn: Binding(
                 get: { loginItemStatus == .enabled || loginItemStatus == .requiresApproval },
-                set: setOpenAtLogin
+                set: { enabled in setOpenAtLogin(enabled) }
             ))
             if loginItemStatus == .requiresApproval {
                 Button(language.text("Open Login Items Settings")) {
