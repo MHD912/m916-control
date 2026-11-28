@@ -2,12 +2,12 @@
 set -euo pipefail
 
 if [[ "$#" -ne 2 ]]; then
-    echo "Usage: $0 OWNER/REPOSITORY M916-Control-VERSION.dmg" >&2
+    echo "Usage: $0 MHD912/REPOSITORY M916-Control-VERSION.dmg" >&2
     exit 2
 fi
 repository="$1"
 image="$2"
-[[ "$repository" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+$ ]] || { echo 'Expected a GitHub repository in OWNER/REPOSITORY form.' >&2; exit 2; }
+[[ "$repository" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+$ ]] || { echo 'Expected a GitHub repository in MHD912/REPOSITORY form.' >&2; exit 2; }
 filename=${image##*/}
 [[ "$filename" =~ ^M916-Control-([0-9]+\.[0-9]+\.[0-9]+)\.dmg$ ]] || { echo 'Expected a versioned M916 Control DMG.' >&2; exit 2; }
 version=${BASH_REMATCH[1]}

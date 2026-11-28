@@ -28,20 +28,20 @@ The tag build imports the identity into a temporary keychain, signs the app and 
 
 ## Publish through Homebrew
 
-Create two public GitHub repositories under the same account. Name the app repository `m916-control` and the tap repository `homebrew-m916`. The tap name makes its Homebrew shorthand `OWNER/m916`. Replace `OWNER` with the actual GitHub account in the README before publishing.
+Create two public GitHub repositories under the same account. Name the app repository `m916-control` and the tap repository `homebrew-m916`. The tap name makes its Homebrew shorthand `MHD912/m916`. Replace `MHD912` with the actual GitHub account in the README before publishing.
 
 1. Create the empty `m916-control` repository on GitHub without a README, license, or gitignore. Commit the local project, add its URL as `origin`, and push `main`.
 2. Create and push a new tag such as `v1.0.0`. In the app repository’s **Actions** tab, wait for the tagged build and release jobs to succeed.
 3. In **Releases**, open the draft created by the workflow. Check that it contains the DMG, its `.sha256` file, and `m916-control.rb`, then publish the release. Without Apple signing secrets, the DMG is ad-hoc signed and unnotarized.
 4. Create the public `homebrew-m916` repository, initializing it with a README. In that repository, create `Casks/m916-control.rb` and paste the complete contents of the `m916-control.rb` asset from the published release. Commit the file to the default branch. The generated cask contains the app repository URL and the DMG’s SHA-256 checksum.
-5. On a Mac with Homebrew, install using `brew install --cask OWNER/m916/m916-control` and launch the app. For an unnotarized build, macOS may require approval in **System Settings → Privacy & Security** after the first launch attempt. Verify device detection as well.
+5. On a Mac with Homebrew, install using `brew install --cask MHD912/m916/m916-control` and launch the app. For an unnotarized build, macOS may require approval in **System Settings → Privacy & Security** after the first launch attempt. Verify device detection as well.
 
 For each later release, push a new version tag, publish its draft if applicable, and replace the tap’s cask with the newly generated release asset. [Homebrew’s tap guide](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap)
 
-With `OWNER` replaced by the tap’s GitHub owner, users can then run:
+With `MHD912` replaced by the tap’s GitHub MHD912, users can then run:
 
 ```sh
-brew install --cask OWNER/m916/m916-control
+brew install --cask MHD912/m916/m916-control
 ```
 
 `brew uninstall --cask m916-control` removes the app. Adding `--zap` also removes local preferences, macros, and the backup folder. Copy any backups you intend to keep before using `--zap`. [Homebrew’s cask guide](https://docs.brew.sh/Cask-Cookbook)
