@@ -1,11 +1,8 @@
 name: Build macOS app
 
 on:
-  pull_request:
   push:
-    branches: ['**']
-    tags: ['v*']
-  workflow_dispatch:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
@@ -14,6 +11,9 @@ jobs:
   build:
     runs-on: macos-15
     timeout-minutes: 40
+    env:
+      # The default Xcode 16.4 compiler crashes while compiling M916Preferences.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     outputs:
       notarized: ${{ steps.package.outputs.notarized }}
 
@@ -23,7 +23,6 @@ jobs:
           persist-credentials: false
 
       - name: Set version from tag
-        if: github.ref_type == 'tag'
         run: |
           if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo 'Use a release tag such as v1.0.0.' >&2
@@ -33,13 +32,15 @@ jobs:
           echo "M916_BUILD_NUMBER=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
       - name: Run tests
-        run: swift test
+        run: |
+          xcodebuild -version
+          swift --version
+          swift test
 
       - name: Build universal app
         run: ./scripts/build-app.sh
 
       - name: Configure Developer ID signing
-        if: github.ref_type == 'tag'
         env:
           CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
           CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -80,10 +81,8 @@ jobs:
         id: package
         run: |
           ./scripts/package-dmg.sh
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            ./scripts/generate-cask.sh "$GITHUB_REPOSITORY" "dist/release/M916-Control-$M916_APP_VERSION.dmg" > dist/release/m916-control.rb
-            ruby -c dist/release/m916-control.rb
-          fi
+          ./scripts/generate-cask.sh "$GITHUB_REPOSITORY" "dist/release/M916-Control-$M916_APP_VERSION.dmg" > dist/release/m916-control.rb
+          ruby -c dist/release/m916-control.rb
           if [[ -n "${M916_NOTARY_PROFILE:-}" ]]; then
             echo 'notarized=true' >> "$GITHUB_OUTPUT"
           else
@@ -98,14 +97,13 @@ jobs:
           compression-level: 0
 
       - name: Remove temporary signing keychain
-        if: always() && github.ref_type == 'tag'
+        if: always()
         run: |
           if [[ -e "$RUNNER_TEMP/m916-release.keychain-db" ]]; then
             security delete-keychain "$RUNNER_TEMP/m916-release.keychain-db"
           fi
 
   release:
-    if: github.ref_type == 'tag' && github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     permissions:
