@@ -14,6 +14,12 @@ struct MacroRecording {
     private(set) var events: [DashboardMacroEvent] = []
     private var lastEventTime: TimeInterval?
 
+    init(limit: Int, delayStyle: MacroDelayStyle, fixedDelay: Int) {
+        self.limit = limit
+        self.delayStyle = delayStyle
+        self.fixedDelay = fixedDelay
+    }
+
     mutating func append(_ event: DashboardMacroEvent, at time: TimeInterval) -> Bool {
         guard events.count < limit else { return true }
         if let lastEventTime, let previous = events.indices.last {
