@@ -2,9 +2,25 @@
 
 M916 Control is an independent, native macOS configuration utility for the **Redragon M916-PRO-4K (2986-G1, PAW3395)**. It runs on Apple silicon and Intel Macs with **macOS 14 or later**.
 
-## Install a prebuilt release
+## Install
 
-Download the versioned DMG from [GitHub Releases](../../releases), open it, and drag **M916 Control** into **Applications**. The Homebrew tap uses the same DMG. See the [release guide](docs/releases.md) for configuring the tap and publishing new versions.
+### Homebrew
+
+You can install the app with the following command.
+
+```sh
+brew install --cask MHD912/m916/m916-control
+```
+
+### Download the DMG
+
+Download the latest DMG from [GitHub Releases](../../releases), open it, and drag **M916 Control** into **Applications**.
+
+### Build from source
+
+Follow the [build instructions](#build-and-run) below.
+
+The prebuilt releases are ad-hoc signed and have not been notarized by Apple. When macOS blocks the first launch, open **System Settings → Privacy & Security** and choose **Open Anyway**, then confirm.
 
 To uninstall a manual copy, turn off **Open at login** in the app’s Settings if enabled, quit the app, then move `M916 Control.app` to the Trash. Hold **Command** while double-clicking its Spotlight result to reveal the particular copy in Finder. Homebrew users can run `brew uninstall --cask m916-control`.
 
