@@ -22,10 +22,10 @@ The identity request `01` sends four random bytes followed by four zero bytes. T
 | `07`, `08`, `09` | Write settings, read settings, and restore defaults |
 | `0E`, `0F` | Read and select the active profile |
 | `12`, `B3` | Mouse and 4K receiver-controller firmware versions |
-| `14`, `15` | Set and read the 4K receiver indicator |
+| `14`, `15` | Write and read the 4K receiver’s indicator-mode register |
 | `16`, `17` | Set and read wireless long-range mode |
 
-Pairing stores the company ID after the two declared payload bytes. The app waits on status `01`, completes on `02`, and surfaces failure on `03`. Stopping the wait ends host polling. Reset requires an acknowledgment before applying the shipped wireless default for long range. Receiver indicator writes use the selected mode with nine zero bytes and verify the effective mode with the read command. Receiver USB and controller versions are separate fields.
+Pairing stores the company ID after the two declared payload bytes. The app waits on status `01`, completes on `02`, and surfaces failure on `03`. Stopping the wait ends host polling. Reset requires an acknowledgment before applying the shipped wireless default for long range. The 4K receiver accepts indicator-mode commands, but the tested receiver has no physical indicator for them. The app reads that register for backup metadata. Receiver USB and controller versions are separate fields.
 
 ## Settings layout
 
@@ -45,6 +45,6 @@ The Windows tray opens or hides the controls and saves the library before exit. 
 
 ## Verification
 
-- The wired and 4K connections passed backed-up settings write and readback tests on Apple silicon. The native app also verified four profile selections, receiver indicator and range settings, pairing, and a factory reset followed by restoration on the 4K receiver.
+- The wired and 4K connections passed backed-up settings write and readback tests on Apple silicon. The native app also verified four profile selections, wireless range settings, pairing, and a factory reset followed by restoration on the 4K receiver. Indicator-mode verification covered register readback.
 - Keyboard shortcut and macro events were captured from the physical 4K-connected mouse. The receiver reported ordinary pointer motion, but emitted no pointer reports during playback of a mixed keyboard and X/Y macro.
 - Automated tests cover the standard receiver, settings rollback and cancellation, profile and macro file interchange, report framing, device identity checks, and invalid or interrupted transactions.

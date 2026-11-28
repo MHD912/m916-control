@@ -30,7 +30,7 @@ The script builds a universal app and signs it locally. For a native-architectur
 - Configure DPI stages and indicator colors, polling rate, debounce, tracking and sensor power.
 - Remap the five editable buttons. Record macros, assign them to buttons, and import or export Windows macro text files.
 - Switch among four onboard profiles and import or export Windows `.bin` profiles.
-- Pair the receiver, change its range mode, and control the 4K receiver’s indicator.
+- Pair the receiver and change its range mode.
 - Read device and receiver firmware versions. The app does not update firmware.
 
 Direct USB (`F54D`) and the 4K receiver (`F54F`) were tested on Apple silicon. The standard 2.4 GHz receiver (`F54C`) is covered by simulated tests. Configuration over Bluetooth is unsupported. The 4,000 Hz setting was verified through device readback. Existing X/Y movement records round-trip in profile and macro files, but the tested 4K receiver emitted no pointer movement during macro playback.

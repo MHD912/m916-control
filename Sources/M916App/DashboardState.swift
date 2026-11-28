@@ -15,7 +15,6 @@ enum DashboardAction {
     case exportMacro(UUID)
     case pair
     case stopPairingWait
-    case checkForUpdates
     case setProfile(Int)
 }
 
@@ -40,9 +39,7 @@ struct DashboardState: Equatable {
     var needsInputMonitoring = false
     var canPair = false
     var waitingForPairing = false
-    var canSetReceiverLight = false
     var canSetLongRange = false
-    var canCheckForUpdates = false
     var canCalibrate = false
     var canRestore = false
     var profileOptions: [Int] = [0]
@@ -93,7 +90,6 @@ struct DashboardProfile: Equatable {
         .init(kind: 1, value: 1), .init(kind: 1, value: 2), .init(kind: 1, value: 4),
         .init(kind: 1, value: 8), .init(kind: 1, value: 16), .init(kind: 2, value: 1)
     ]
-    var receiverLED = 0
     var longRange = false
 
     var usesCordedSensorMode: Bool { powerMode == Self.cordedPowerMode || usesHighPollingRate }

@@ -28,7 +28,6 @@
 "Firmware" = "韌體";
 "Mouse" = "滑鼠";
 "Unavailable" = "無法取得";
-"Check for Firmware Updates" = "檢查韌體更新";
 "Surface calibration" = "表面校正";
 "Calibrate the sensor for your mouse pad. Keep moving the mouse until calibration completes." = "針對滑鼠墊校正感應器。請持續移動滑鼠，直到校正完成。";
 "Start Calibration" = "開始校正";
@@ -74,14 +73,6 @@
 "5 minutes" = "5 分鐘";
 "10 minutes" = "10 分鐘";
 "15 minutes" = "15 分鐘";
-"4K receiver indicator" = "4K 接收器指示燈";
-"Display" = "顯示";
-"Connection and polling rate" = "連線與回報率";
-"Battery level" = "電池電量";
-"Low-battery warning only" = "僅低電量警示";
-"Connect the 4K receiver to change its indicator." = "連接 4K 接收器後即可調整指示燈。";
-"The indicator uses green for 100%, yellow for 66%, orange for 33%, and red for 0%." = "指示燈以綠色表示 100%，黃色表示 66%，橘色表示 33%，紅色表示 0%。";
-"The indicator stays off and flashes red when the battery is low." = "指示燈平時熄滅，電量低時閃爍紅光。";
 "Wireless range" = "無線傳輸距離";
 "Long distance mode" = "遠距離模式";
 "Improves resistance to interference and uses more battery." = "提高抗干擾能力，但會增加耗電。";
@@ -226,8 +217,6 @@
 "Backing up settings before calibration…" = "正在為校正備份設定…";
 "Calibrating. Keep moving the mouse on the pad…" = "校正中。請在滑鼠墊上持續移動滑鼠…";
 "Calibration command sent" = "已傳送校正指令";
-"No bundled firmware updates" = "未包含韌體更新";
-"The supplied Windows installer contains no firmware update packages for the mouse or receiver." = "此 Windows 安裝程式未包含滑鼠或接收器的韌體更新套件。";
 "Connected by USB" = "已透過 USB 連線";
 "Connected through the receiver" = "已透過接收器連線";
 "Saving an original settings backup…" = "正在儲存原始設定備份…";

@@ -174,9 +174,7 @@ struct SensitivityPane: View {
 
 struct ReceiverPane: View {
     @Environment(\.m916Language) private var language
-    @Binding var light: Int
     @Binding var longRange: Bool
-    var allowsLight: Bool
     var allowsLongRange: Bool
     var allowsPairing: Bool
     var pair: () -> Void
@@ -185,29 +183,6 @@ struct ReceiverPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            DashboardCard("4K receiver indicator", icon: "lightbulb") {
-                Picker(language.text("Display"), selection: $light) {
-                    Text(language.text("Connection and polling rate")).tag(1)
-                    Text(language.text("Battery level")).tag(2)
-                    Text(language.text("Low-battery warning only")).tag(3)
-                }
-                .disabled(!allowsLight)
-                if !allowsLight {
-                    Text(language.text("Connect the 4K receiver to change its indicator."))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                } else if light == 1 {
-                    pollingIndicator
-                } else if light == 2 {
-                    Text(language.text("The indicator uses green for 100%, yellow for 66%, orange for 33%, and red for 0%."))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                } else if light == 3 {
-                    Text(language.text("The indicator stays off and flashes red when the battery is low."))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-            }
             if allowsLongRange {
                 DashboardCard("Wireless range", icon: "wifi") {
                     Toggle(language.text("Long distance mode"), isOn: $longRange)
@@ -231,22 +206,6 @@ struct ReceiverPane: View {
         } message: {
             Text(language.text("Switch the mouse to 2.4 GHz. Hold the left, right and wheel buttons together until the mouse light flashes yellow, then start pairing."))
         }
-    }
-
-    private var pollingIndicator: some View {
-        let colors: [Color] = [.red, .blue, .yellow, .orange, .purple, .green]
-        let rates = [125, 250, 500, 1000, 2000, 4000]
-        return HStack(spacing: 13) {
-            ForEach(rates.indices, id: \.self) { index in
-                HStack(spacing: 4) {
-                    Circle().fill(colors[index]).frame(width: 6, height: 6)
-                    Text("\(rates[index].formatted()) Hz")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

@@ -212,9 +212,7 @@ struct M916Dashboard: View {
             .disabled(!state.loaded || state.busy)
         case .receiver:
             ReceiverPane(
-                light: profile.receiverLED,
                 longRange: profile.longRange,
-                allowsLight: state.canSetReceiverLight,
                 allowsLongRange: state.canSetLongRange,
                 allowsPairing: state.canPair,
                 pair: { perform(.pair) }
@@ -261,9 +259,6 @@ struct M916Dashboard: View {
             DashboardCard("Firmware", icon: "cpu") {
                 LabeledContent(language.text("Mouse"), value: state.firmware ?? language.text("Unavailable"))
                 LabeledContent(language.text("Receiver"), value: state.receiverFirmware ?? language.text("Unavailable"))
-                if state.canCheckForUpdates {
-                    Button(language.text("Check for Firmware Updates")) { perform(.checkForUpdates) }
-                }
             }
             if state.canCalibrate {
                 DashboardCard("Surface calibration", icon: "scope") {

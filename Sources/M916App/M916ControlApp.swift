@@ -101,7 +101,6 @@ final class MouseController {
     private var sourceMacros: [DashboardMacro] = []
     private var savedMacros: [DashboardMacro] = []
     private var importedProfile: Data?
-    private var receiverLight: [UInt8]?
     private var receiverLongRange: Bool?
     private var confirmedProfile: Int?
     private var firmwareDetailsDate = Date.distantPast
@@ -234,7 +233,6 @@ final class MouseController {
                 } catch is CancellationError {
                     self.invalidateImage()
                     self.waitForMouse()
-                    self.state.canSetReceiverLight = false
                     self.state.canSetLongRange = false
                     self.state.deviceStatus = "Stopped waiting. The receiver can still finish pairing."
                     return
@@ -243,11 +241,6 @@ final class MouseController {
                 try await self.load(current)
             }
         case .stopPairingWait: break
-        case .checkForUpdates:
-            let alert = NSAlert()
-            alert.messageText = "No bundled firmware updates"
-            alert.informativeText = "The supplied Windows installer contains no firmware update packages for the mouse or receiver."
-            alert.runModal()
         case .inputMonitoring:
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
                 NSWorkspace.shared.open(url)
@@ -396,11 +389,9 @@ final class MouseController {
             invalidateImage()
             state.selectedDevice = nil
             state.canPair = false
-            state.canSetReceiverLight = false
             state.canSetLongRange = false
             state.canCalibrate = false
             state.canRestore = false
-            state.canCheckForUpdates = false
             state.batteryPercent = nil
             state.firmware = nil
             state.receiverFirmware = nil
@@ -420,7 +411,6 @@ final class MouseController {
         state.selectedDevice = String(device.id)
         state.receiverFirmware = device.receiverFirmware
         state.canPair = !device.isWired
-        state.canCheckForUpdates = true
         state.pollingRates = device.pollingRates
         state.deviceStatus = "Reading settings from the mouse…"
         try await mouse.connect(device)
@@ -448,9 +438,7 @@ final class MouseController {
         state.batteryCharging = status.battery?.charging ?? false
         state.firmware = status.mouseFirmware
         state.receiverFirmware = status.receiverFirmware
-        receiverLight = status.receiverLight
         receiverLongRange = status.longRange
-        state.canSetReceiverLight = receiverLight != nil
         state.canSetLongRange = receiverLongRange != nil
         confirmedProfile = status.currentProfile
         state.activeProfile = status.currentProfile ?? 0
@@ -465,7 +453,6 @@ final class MouseController {
         let (profile, macros) = ProfileAdapter.dashboard(from: image, wired: current?.isWired == true,
                                                         library: state.macros)
         var profileWithReceiver = profile
-        profileWithReceiver.receiverLED = Int(receiverLight?.first ?? 0)
         profileWithReceiver.longRange = receiverLongRange ?? false
         sourceProfile = profileWithReceiver
         sourceMacros = macros
@@ -529,16 +516,12 @@ final class MouseController {
         let draft = try makeDraft(onto: original)
         state.deviceStatus = "Writing and verifying settings…"
         var receiverChanges = M916ReceiverChanges()
-        if let receiverLight, let previousMode = receiverLight.first, state.profile.receiverLED != Int(previousMode) {
-            receiverChanges.indicator = (receiverLight, UInt8(clamping: state.profile.receiverLED))
-        }
         if let receiverLongRange, state.profile.longRange != receiverLongRange {
             receiverChanges.range = (receiverLongRange, state.profile.longRange)
         }
         do {
-            let indicator = try await mouse.apply(draft, comparedTo: original, activeProfile: confirmedProfile,
-                                                  receiverChanges: receiverChanges)
-            if let indicator { receiverLight = indicator }
+            _ = try await mouse.apply(draft, comparedTo: original, activeProfile: confirmedProfile,
+                                      receiverChanges: receiverChanges)
             if let range = receiverChanges.range { receiverLongRange = range.enabled }
         } catch {
             state.loaded = false
@@ -697,7 +680,6 @@ final class MouseController {
         state.deviceStatus = "Action needs attention"
         if (error as? M916Error) == .unsupportedMouse {
             invalidateImage()
-            state.canSetReceiverLight = false
             state.canSetLongRange = false
             state.batteryPercent = nil
             state.batteryCharging = false
