@@ -10,6 +10,18 @@ To uninstall a manual copy, turn off **Open at login** in the app’s Settings i
 
 For a full cleanup, copy any backups or macros you want to keep from `~/Library/Application Support/M916 Control` before removing the folder. Remove `~/Library/Preferences/local.m916.control.plist` to reset preferences. Remove any remaining entries for the app from **Login Items & Extensions** and **Input Monitoring** in System Settings. The mouse retains its onboard settings.
 
+## App preview
+
+![Sensitivity tab showing DPI stages, indicator effects, tracking, and sensor power](docs/screenshots/sensitivity.png)
+
+| Buttons | Macros |
+| --- | --- |
+| [![Mouse button assignments](docs/screenshots/buttons.png)](docs/screenshots/buttons.png) | [![Macro library with controls to create or import macros](docs/screenshots/macros.png)](docs/screenshots/macros.png) |
+
+| Receiver | Device |
+| --- | --- |
+| [![Receiver settings for wireless range and pairing](docs/screenshots/receiver.png)](docs/screenshots/receiver.png) | [![Device connection, firmware versions, and surface calibration](docs/screenshots/device.png)](docs/screenshots/device.png) |
+
 ## Build and run
 
 Install Xcode with Swift 6 or later and select its command-line tools. From the repository root, run:
