@@ -1,0 +1,130 @@
+name: Build macOS app
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    outputs:
+      notarized: ${{ steps.package.outputs.notarized }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set version from tag
+        if: github.ref_type == 'tag'
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Use a release tag such as v1.0.0.' >&2
+            exit 2
+          fi
+          echo "M916_APP_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "M916_BUILD_NUMBER=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Run tests
+        run: swift test
+
+      - name: Build universal app
+        run: ./scripts/build-app.sh
+
+      - name: Configure Developer ID signing
+        if: github.ref_type == 'tag'
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CERTIFICATE_BASE64$CERTIFICATE_PASSWORD$APPLE_ID$APPLE_APP_PASSWORD$APPLE_TEAM_ID" ]]; then
+            echo 'Signing secrets are absent. This tag will produce a draft release.'
+            exit 0
+          fi
+          : "${CERTIFICATE_BASE64:?Set MACOS_CERTIFICATE_BASE64}"
+          : "${CERTIFICATE_PASSWORD:?Set MACOS_CERTIFICATE_PASSWORD}"
+          : "${APPLE_ID:?Set APPLE_ID}" "${APPLE_APP_PASSWORD:?Set APPLE_APP_PASSWORD}" "${APPLE_TEAM_ID:?Set APPLE_TEAM_ID}"
+
+          keychain="$RUNNER_TEMP/m916-release.keychain-db"
+          keychain_password=$(openssl rand -hex 24)
+          certificate=$(mktemp "$RUNNER_TEMP/m916-certificate.XXXXXX")
+          trap 'rm -f "$certificate"' EXIT
+          printf '%s' "$CERTIFICATE_BASE64" | base64 -D > "$certificate"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain"
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application:/ { print $2 }')
+          if [[ ! "$identity" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo 'The certificate export must contain one valid Developer ID Application identity.' >&2
+            exit 1
+          fi
+          xcrun notarytool store-credentials m916-release --keychain "$keychain" \
+            --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID"
+          echo "M916_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "M916_SIGN_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+          echo 'M916_NOTARY_PROFILE=m916-release' >> "$GITHUB_ENV"
+
+      - name: Package disk image
+        id: package
+        run: |
+          ./scripts/package-dmg.sh
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            ./scripts/generate-cask.sh "$GITHUB_REPOSITORY" "dist/release/M916-Control-$M916_APP_VERSION.dmg" > dist/release/m916-control.rb
+            ruby -c dist/release/m916-control.rb
+          fi
+          if [[ -n "${M916_NOTARY_PROFILE:-}" ]]; then
+            echo 'notarized=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'notarized=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: m916-macos
+          path: dist/release/*
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Remove temporary signing keychain
+        if: always() && github.ref_type == 'tag'
+        run: |
+          if [[ -e "$RUNNER_TEMP/m916-release.keychain-db" ]]; then
+            security delete-keychain "$RUNNER_TEMP/m916-release.keychain-db"
+          fi
+
+  release:
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: m916-macos
+          path: release
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTARIZED: ${{ needs.build.outputs.notarized }}
+        run: |
+          (cd release && sha256sum -c ./*.sha256)
+          flags=(--repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "M916 Control ${GITHUB_REF_NAME#v}")
+          if [[ "$NOTARIZED" != true ]]; then
+            flags+=(--draft --notes 'This disk image is ad-hoc signed and has not been notarized by Apple.')
+          fi
+          gh release create "$GITHUB_REF_NAME" release/* "${flags[@]}"

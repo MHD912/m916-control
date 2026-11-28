@@ -1,0 +1,17 @@
+.build/
+.swiftpm/
+dist/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+
+# Local hardware and installer evidence
+/Backups/
+/量产对码软件/
+/docs/rea-evidence.json.gz
+/docs/local-verification.md
+*.exe
+*.dll
+*.flash
+*.bin
