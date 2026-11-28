@@ -225,10 +225,12 @@ struct M916Dashboard: View {
         }
     }
 
-    private var profile: Binding<DashboardProfile> {
+    var profile: Binding<DashboardProfile> {
         Binding(get: { state.profile }, set: { newProfile in
-            state.profile = newProfile
-            state.dirty = true
+            var editedState = state
+            editedState.profile = newProfile
+            editedState.dirty = true
+            state = editedState
         })
     }
 

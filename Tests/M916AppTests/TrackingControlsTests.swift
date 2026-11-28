@@ -1,4 +1,5 @@
 import M916Core
+import SwiftUI
 import XCTest
 @testable import M916App
 
@@ -36,6 +37,31 @@ final class TrackingControlsTests: XCTestCase {
             profile.dpiEffect = effect
             XCTAssertEqual(profile.adjustsDPIBrightness, brightness)
             XCTAssertEqual(profile.adjustsDPISpeed, speed)
+        }
+    }
+
+    @MainActor
+    func testDPIIndicatorSelectionCommitsEffectAndDirtyFlagTogether() throws {
+        var image = M916Profile()
+        image.set(at: 0x4c, UInt8(2))
+        image.set(at: 0x52, UInt8(0))
+        let (original, _) = ProfileAdapter.dashboard(from: image, wired: false, library: [])
+        var state = DashboardState()
+        state.profile = original
+        let snapshot = state
+
+        for effect in [1, 2] {
+            var edits: [DashboardState] = []
+            let dashboard = M916Dashboard(state: Binding(get: { snapshot }, set: { edits.append($0) }), perform: { _ in })
+            dashboard.profile.dpiEffect.wrappedValue = effect
+
+            XCTAssertEqual(edits.count, 1)
+            let edited = try XCTUnwrap(edits.last)
+            XCTAssertTrue(edited.dirty)
+            XCTAssertEqual(edited.profile.dpiEffect, effect)
+            let draft = try ProfileAdapter.draft(edited.profile, comparedTo: original, macros: [], oldMacros: [], original: image)
+            XCTAssertEqual(draft.record(at: 0x4c, count: 1), [UInt8(effect)])
+            XCTAssertEqual(draft.record(at: 0x52, count: 1), [1])
         }
     }
 
